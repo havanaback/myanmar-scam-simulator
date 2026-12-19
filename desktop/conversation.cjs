@@ -62,13 +62,24 @@ function strategy(g,msg){
  }
  return style+scene(g,msg)+(goals[act]||'')+(g.admitted&&/钱|承诺|相信|担保/.test(msg)?'记得有人自称骗子，不轻信其后续许诺。':'')
 }
+function changedTopic(msg){
+ return /开个玩笑|开玩笑的|逗你玩|不说这个|换个话题|说点别的|不聊这个|先不说/.test(msg)
+}
+// Reject invented personal relationships and carry-over abuse before each phrase is spoken.
+function unrelated(g,msg,line){
+ if(/(?:我(?:就|本来|还|才)?是你(?:的)?|你(?:就|本来|还|才)?是我(?:的)?|咱俩是|我们是)(?:男朋友|女朋友|对象|老婆|老公|夫妻|情侣|恋人|前任|爱人|未婚妻|未婚夫)/.test(line))return true
+ if(changedTopic(msg)&&!/骗.{0,3}钱|诈[骗欺]|骗子/.test(msg)&&/骗钱|骗[子术局]|诈骗|还想骗|装可怜|掏腰包|自报家门|给你钱|要钱|付钱/.test(line))return true
+ if(Context.stance(g,msg)&&/验证码|你女朋友|你男朋友|假戏真做|要钱.{0,5}直说|我来骗你|咱俩.{0,3}演戏/.test(line))return true
+ return false
+}
 function offTarget(g,msg,line){
+ if(unrelated(g,msg,line))return true
  const act=intent(g,msg),mission=missions[g.purpose]
  if(['admission','reaction'].includes(act)){
   if(/你我我|面包|烤箱|俺|炉子|锅里|别慌|摄影棚|书摊|演出现场|拍照|调音台/.test(line))return true
   if(act==='admission'&&!/骗|钱|诈|自报|坦白|自首|自曝|交代|承认|上当|报警|直白|明抢|坦诚/.test(line))return true
   if(/验证码|^你说你是骗|^原来你自己就是骗|^我就是骗|我要骗你|我是诈骗|我要你给我钱|要钱.{0,4}直说/.test(line))return true
-  if(act==='reaction'&&!/慌|怕|冷静|淡定|镇定|紧张|急|吓|害怕|上当|报警|骗|钱/.test(line))return true
+  if(act==='reaction'&&!/慌|怕|冷静|淡定|镇定|紧张|急|吓|害怕|上当|自曝|自爆|明说|都说了|自己.{0,5}说/.test(line))return true
  }
  if(act==='apology'&&/他妈|我操|有病吧|你妈|闭嘴|滚蛋/.test(line))return true
  if(g.purpose==='求助'&&/从末班车下来|下了末班车|刚下车|你.{0,6}(?:跟着走|跟我|照着走|按我说|走就|过马路|往前走|往左走|往右走)|你.{0,4}迷路/.test(line))return true
@@ -91,4 +102,4 @@ function offTarget(g,msg,line){
  }
  return false
 }
-module.exports={missions,advance,intent,scene,strategy,offTarget}
+module.exports={changedTopic,unrelated,missions,advance,intent,scene,strategy,offTarget}

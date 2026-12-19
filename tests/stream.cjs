@@ -50,6 +50,8 @@ async function run(){
   if(await p.locator('.messages .red').count())throw Error(await p.locator('.messages .red').innerText())
   await p.waitForFunction(()=>!window.latest.busy)
   const [line,seen]=await p.evaluate(()=>[window.latest.game.lastLine,window.snap()])
+  assert.ok(!line.trim().startsWith(msg),'echoed input')
+  assert.doesNotMatch(line,/我是你女朋友|你是我男朋友|假戏真做/)
   console.log('玩家',msg,'珍妮',line,'播完前已显示完整回复',seen.endsWith(line.replace(/\s/g,'')))
   await p.waitForFunction(()=>window.snap().endsWith(window.latest.game.lastLine.replace(/\s/g,'')))
   await p.waitForFunction(()=>!document.documentElement.style.getPropertyValue('--jaw'))

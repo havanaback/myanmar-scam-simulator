@@ -98,3 +98,21 @@ test('busy local port selects a fresh loopback port without stopping another pro
   assert.ok(listener.listening)
  }finally{listener.close()}
 })
+
+test('a later sentence cannot invent a relationship or keep a settled argument going',async t=>{
+ let reply
+ t.mock.method(global,'fetch',async()=>new Response([...reply].map(content=>JSON.stringify({message:{content}})+'\n').join('')))
+ const g=G.outgoing();G.answer(g)
+ async function respond(msg){
+  let line=''
+  for await(const part of AI.stream({backend:'ollama',port:11435,model:'qwen3.5:4b'},'',g,G.turn(g,msg),msg,AbortSignal.timeout(1000)))line+=part
+  pair(g,msg,line)
+  return line
+ }
+ reply='你这是自己承认要骗钱？'
+ await respond('我就是骗子')
+ reply='你自己都招了，我慌什么？我是你女朋友啊。'
+ assert.equal(await respond('我骗钱你怎么还这么冷静'),'你自己都招了，我慌什么？')
+ reply='骗子还装可怜？你家猫多久没吃了？'
+ assert.equal(await respond('开个玩笑，我的猫最近不吃东西了'),'你家猫多久没吃了？')
+})
