@@ -53,3 +53,16 @@ test('incoming call stays in role after an apology and a change of subject',()=>
  assert.equal(C.offTarget(g,'对不起','没事，刚刚是我着急了。'),false)
  assert.equal(AI.dialogue('咳了一声，他说：“够呛！”'),'够呛！')
 })
+
+test('the passenger stays the one receiving help after directions arrive',()=>{
+ const g=G.create();g.purpose='求助';G.answer(g)
+ const msg='直走，前面左转就是检票口。'
+ G.turn(g,msg)
+ assert.equal(g.progress,'answered')
+ assert.match(C.scene(g,msg),/接受帮助/)
+ assert.equal(C.offTarget(g,msg,'左边那盏灯亮着呢，你跟着走就行。'),true)
+ assert.equal(C.offTarget(g,msg,'多谢，我这就去。'),false)
+ assert.equal(C.offTarget(g,'你打给我是为了啥？','我刚从末班车下来，想找检票口。'),true)
+ G.turn(g,'我道歉')
+ assert.equal(C.offTarget(g,'我道歉','你要是再这么大声，我可真要报警了。'),true)
+})

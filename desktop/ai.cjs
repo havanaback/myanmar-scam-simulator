@@ -85,12 +85,17 @@ async function* generate(cfg,key,g,event,msg,signal,retry=false){
  const act=C.intent(g,msg),memory={}
  messages[0].content+='\n本轮：'+cue(g,event,msg,false)
  if(act==='apology')memory.对方已道歉=true
- if(g.lead&&g.progress==='answered')memory.之前的答复=g.lead
+ if(g.lead&&g.progress==='answered'&&msg!==g.lead)memory.之前的答复=g.lead
  if(/记得|记不记|叫什么|叫啥|是谁|忘了|刚才|什么名|之前|最爱|喜欢什么|上次/.test(msg))memory.相关记录=acting.recall(g,msg)
  if(msg&&(retry||g.feeling==='ease'||g.feeling==='care'||act==='insult')){
   memory.前情=messages.slice(1,-1).slice(-12).map(h=>[h.role==='assistant'?'你':'对方',h.content.slice(0,100)])
   if(act==='apology')memory.前情=memory.前情.filter(h=>h[0]==='对方'&&!E.classify(h[1]).includes('insult'))
   messages.splice(1,messages.length-2)
+ }
+ if(g.purpose==='求助'&&g.progress==='answered'&&g.lead===msg&&act==='chat'){
+  messages[0].content+='你刚刚问完路，下面是给你指路的人说的话。只感谢他，不给他指路。'
+  messages.splice(1,messages.length-2)
+  delete memory.前情
  }
  if(C.missions[g.purpose]&&(act==='purpose'||retry&&act==='opening')){
   // Freshly ground explicit mission questions in game facts, not guesses from past replies.
@@ -148,7 +153,7 @@ function repeat(line,history){
 async function* stream(cfg,key,g,event,msg,signal){
  const recent=g.history.filter(h=>h.role==='assistant').slice(-4).map(h=>h.content)
  const act=C.intent(g,msg)
- const guard=cfg.backend==='ollama'&&(act==='insult'||act==='apology'||g.purpose==='求助'&&g.progress!=='answered'||C.missions[g.purpose]&&['purpose','opening','recall','wrong'].includes(act))
+ const guard=cfg.backend==='ollama'&&(act==='insult'||act==='apology'||g.purpose==='求助'||C.missions[g.purpose]&&['purpose','opening','recall','wrong'].includes(act))
  if(guard){
   let reply=''
   for await(const bit of generate(cfg,key,g,event,msg,signal))reply+=bit

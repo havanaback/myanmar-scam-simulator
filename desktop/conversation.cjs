@@ -1,7 +1,7 @@
 // Game state and speech acts are determined locally. Sample lines illustrate tone only.
 const missions={
  '误拨':{aim:'你在星港站丢了绿皮箱，打来问车站失物招领处有没有人捡到。你不知道箱子在哪。',mark:/皮箱|失物|行李|箱子|箱包|招领/},
- '求助':{aim:'你是赶末班车的迷路乘客，你打来向对方求助，想知道检票口在哪。',mark:/检票|末班|赶车|车站|赶不上|问路|哪边走/},
+ '求助':{aim:'你正要去坐末班车，还没上车，你是迷路的乘客，你打来向对方求助，想知道检票口在哪。',mark:/检票|末班|赶车|车站|赶不上|问路|哪边走/},
  '未知':{aim:'你打电话是为了问对方愿不愿意互换一张星卡，看看谁运气好。还没开局，不解释规则，不暴露同行身份。',mark:/星卡|换卡|换张|交换|比运气|碰碰运气/}
 }
 const voices=[
@@ -43,6 +43,7 @@ function scene(g,msg){
  else if(act==='wrong')move='反应过来自己可能打错，保留原来要办的事。'
  else if(g.progress==='answered')move='仅跟进对方的答复。'
  else if(g.round>=2&&!mission.mark.test(g.history.at(-1)?.content||''))move='接完对方的话，用后半句具体提回原来的事。'
+ if(g.purpose==='求助'&&g.progress==='answered'&&act==='chat')move='对方刚给你指了路。你才是接受帮助的乘客，用第一人称向对方道谢，说你这就去。只说自己的行动。'
  if(g.purpose==='求助'&&g.progress!=='answered')move+='你完全不知道路线和方位，不准给对方指路。'
  return '你是主动拨号的人。'+mission.aim+progress+move+'绝不能编造新来意。'
 }
@@ -66,6 +67,8 @@ function strategy(g,msg){
 function offTarget(g,msg,line){
  const act=intent(g,msg),mission=missions[g.purpose]
  if(act==='apology'&&/他妈|我操|有病吧|你妈|闭嘴|滚蛋/.test(line))return true
+ if(g.purpose==='求助'&&/从末班车下来|下了末班车|刚下车|你.{0,6}(?:跟着走|跟我|照着走|按我说|走就|过马路|往前走|往左走|往右走)|你.{0,4}迷路/.test(line))return true
+ if(act==='apology'&&/报警|吓唬|你再|你要是再|有多远滚|你找死|滑稽|少来这套|嘴贱/.test(line))return true
  if(act==='apology'&&line.length>48)return true
  if(mission&&/XX|某某|你找我|你打给我|怎么打过来|我给你指路|给你指路|你给我打|[a-zA-Z]{5,}/.test(line))return true
  if(g.purpose==='误拨'&&/取快递|寄快递|快递员|送餐|取餐|检票口|星卡/.test(line))return true
