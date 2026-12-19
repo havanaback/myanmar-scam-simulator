@@ -1,0 +1,67 @@
+.screen .taskicon{border-radius:4px;color:white}
+.taskicon.credit svg{transform:rotate(-15deg);fill:white}
+.taskicon.credit svg path{stroke:#00868b}
+.taskicon.love svg:first-child{fill:white;transform:translateX(12%);stroke-width:1}
+.taskicon.love svg+svg{position:absolute;left:10%;top:39%}
+.titlebar .taskicon{width:23px;height:23px}
+.market{flex:1;min-height:0;color:white;display:flex;flex-direction:column;background:#f5f5f3}
+.market header,.market nav,.market .vip,.weeks,.product,.day,.market aside{display:flex;align-items:center;gap:12px}
+.market header{padding:10px 22px;height:62px;font-size:21px;background:#151b24;border-bottom:5px solid #ef9700}
+.market .dollar{font:italic 900 35px Georgia;color:#9bef88;border-bottom:3px solid #efa341;line-height:1;border-radius:10px}
+.market header strong{background:#fc9d11;color:#181a20;border-radius:3px;padding:2px 6px}
+.market header label{margin-left:auto;font-size:14px;padding:6px 0 6px 17px;border-left:1px solid #959ca0}
+.market nav{background:#222e3d;padding-left:21px;height:53px;border-bottom:1px solid #526575}
+.market nav b{padding:11px;color:white;border-bottom:4px solid #e56760;background:#374857;border-radius:4px}
+.market nav span{font-size:14px;color:#cdd6dd}
+.market .vip{padding:7px 17px;background:#1a3043;border-bottom:2px solid #96dbe1;color:#dbf5ff;min-height:50px}
+.screen .vip button{margin-left:auto;background:#bbe8f2;color:#132f40;font-weight:bold;padding:5px 10px;border-radius:3px}
+.weeks{padding:8px 13px 0;gap:7px;border-bottom:1px solid #bdc2c1}
+.screen .weeks button{background:#dddfdf;color:#232727;font-size:15px;padding:7px 10px;border-bottom:4px solid transparent;border-radius:4px 4px 0 0}
+.screen .weeks .current{background:white;color:#16242e;border-color:#f19c18}
+.weeks small{margin-left:auto;color:#285067;font-size:14px}
+.stock{min-height:0;overflow-y:auto;flex:1;padding:12px 16px 0;scrollbar-color:#8a8b8b #ebeced}
+.day{align-items:stretch;gap:21px;border-left:5px solid #ff9e06;background:#cfd5d3;border-radius:6px;overflow:hidden;margin-bottom:13px}
+.market aside{background:#23303f;flex-direction:column;justify-content:center;gap:18px;width:124px}
+.market aside b{font:800 73px/1 Arial;color:#ffa212;text-shadow:0 2px 1px black}
+.market aside span{display:block;width:90%;text-align:center;color:#162126;background:orange;padding:5px;font-size:13px;font-weight:bold;border-radius:3px}
+.product{margin:15px 0;padding:18px 11px 11px;background:white;flex-direction:column;gap:6px;align-items:flex-start;border-radius:8px;width:208px;color:#1e2227;position:relative;min-height:277px}
+.product>svg{position:absolute;top:10px;right:10px}
+.product .taskicon{align-self:center;width:81px;height:81px;margin:5px auto 18px;border-radius:11px}
+.product>span:not(.taskicon){font-size:11px;border-radius:4px;padding:2px 5px;background:#ffc553;font-weight:600}
+.product p{font-size:13px;line-height:1.45;color:#646b6f}
+.screen .product button{width:100%;margin-top:auto;padding:9px;color:#241f0b;background:#ffdb09;border-radius:30px;font-size:15px;font-weight:bold}
+.screen .product button:hover:enabled,.screen .vip button:hover:enabled,.screen .weeks button:hover:enabled{background:#ffb838}
+.screen .product button:disabled{background:#d2d7d7}
+.themes{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.themes button{height:74px}
+.desk.custom{background:repeating-linear-gradient(125deg,transparent 0 78px,#b6eaff32 79px 80px,transparent 81px 82px),linear-gradient(150deg,var(--wall),#0004),var(--wall)}
+.goals{display:grid;gap:8px;font-size:15px}
+.goals div{display:flex;align-items:center;gap:8px}
+.goals .done{color:#7edfb9}
+.terminal{gap:12px}
+.terminal .number{font-size:20px}
+.terminal .uLine button{padding:7px 10px;font-size:14px}
+.details{font-size:13px}
+.screen .toast{z-index:999}
+.actors{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.actors button{font-size:13px;padding:8px}
+.disconnected{background:#111016;display:flex;flex-direction:column;gap:9px;padding:9px;flex:1;min-height:0}
+.disconnected .actions button:nth-child(2){flex:0 0 50px;margin-left:auto}
+.blackout{flex:1;display:grid;place-items:center;background:#020607;position:relative;border:1px solid #873534;border-radius:7px;animation:blackout 1.3s infinite alternate}
+.terminated{position:absolute;inset:0;background:#761018;display:flex;align-items:center;justify-content:space-around;flex-direction:column;font-size:46px;line-height:1.2;font-weight:900;color:#ebdada;box-shadow:inset 0 0 80px #cf000080;text-shadow:0 4px 1px #331114;text-align:center;animation:terminated .87s both}
+.terminated b{font-size:36px;color:#f2c258}
+.terminated small{width:86%;padding:5px;color:#ffd273;border-block:2px solid #d38927;font-size:16px}
+.count{position:absolute;top:-25px;left:50%;transform:translateX(-50%);color:#f5442d;font:1000 63px/.99 Impact,Arial;-webkit-text-stroke:2px #270907;z-index:2;text-shadow:0 4px #200}
+.callended{animation:shake .55s ease-out}
+.afterglow{pointer-events:none;position:absolute;inset:0;z-index:9999;animation:fadehit 1.65s infinite alternate}
+@keyframes shake{0%,100%{transform:none}14%{transform:translate(-16px,9px) rotate(-1deg)}33%{transform:translate(14px,-5px)}57%{transform:translate(-8px,4px)}72%{transform:translate(5px)}}
+@keyframes fadehit{from{box-shadow:inset 0 0 50px #ec202020}to{box-shadow:inset 0 0 175px #ea162262}}
+@keyframes blackout{from{box-shadow:inset 0 0 23px #b400001f}to{box-shadow:inset 0 0 82px #b400006b}}
+@keyframes terminated{0%{background:#ff7e68;opacity:1}15%,70%{background:#7e1017;opacity:1}100%{opacity:0;visibility:hidden}}
+.screen .actions>i{flex:1}
+.screen .actions>i+button{flex:0 0 50px}
+article:has(.disconnected){animation:shake .55s ease-out}
+.screen .actions button.hang{background:#d82937}
+.screen .actions button.hang:hover{background:#f22e37}
+.screen .actions button.answer{background:#197133}
+.screen .actions button.answer:hover{background:#20974b}

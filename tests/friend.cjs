@@ -1,0 +1,43 @@
+const {_electron}=require('playwright-core'),path=require('path'),assert=require('assert/strict')
+;(async()=>{
+ const apps=[]
+ const peer=async host=>{
+ const dir=host?path.resolve('../outputs'):path.resolve('empty-friend')
+ const app=await _electron.launch({executablePath:path.resolve('release/win-unpacked/缅甸诈骗器.exe'),args:['--user-data-dir='+path.resolve((host?'owner-':'guest-')+Date.now())],env:{...process.env,PORTABLE_EXECUTABLE_DIR:dir}})
+ apps.push(app)
+ const p=await app.firstWindow()
+ p.setDefaultTimeout(65000)
+ p.on('pageerror',e=>console.log('page error',e.message))
+ await p.waitForSelector('.answer')
+ return p
+ }
+ try{
+ const g=await peer(false)
+ await g.waitForSelector('.models')
+ assert.equal((await g.evaluate(()=>window.line.call('init'))).info.ready,false)
+ await g.locator('.modal .icon').click()
+ await g.locator('.roomlink').click()
+ await g.waitForTimeout(500);await g.screenshot({path:'room121.png',scale:'css'})
+ const h=await peer(true)
+ await h.locator('.roomlink').click()
+ await h.locator('.modal select').selectOption('H')
+ await h.getByText('创建房间',{exact:true}).click()
+ await h.waitForFunction(()=>document.querySelector('.invitation')?.value?.startsWith('H-'))
+ const code=await h.locator('.invitation').inputValue()
+ await g.locator('.modal input').fill(code)
+ await g.getByText('加入房间',{exact:true}).click()
+ for(const p of [h,g])await p.getByText('进入房间',{exact:true}).click()
+ await h.locator('.dial .answer').click()
+ await g.waitForSelector('textarea:enabled')
+ await g.fill('textarea','我是阿福，猫叫蛋挞，刚才信号不太好。')
+ await g.press('textarea','Enter')
+ await h.waitForFunction(()=>document.querySelectorAll('.bubble').length===3&&!document.querySelector('textarea').disabled)
+ await h.fill('textarea','刚才那位说猫叫什么？')
+ await h.press('textarea','Enter')
+ await g.waitForFunction(()=>document.querySelectorAll('.bubble').length===5&&!document.querySelector('textarea').disabled)
+ const chat=await g.locator('.messages').innerText()
+ console.log(chat)
+ assert.equal(await h.locator('.messages').innerText(),chat)
+ console.log('no model guest PASS')
+ }finally{for(const app of apps.reverse())await app.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

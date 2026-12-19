@@ -1,0 +1,132 @@
+body{font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+.screen{position:absolute;transform-origin:0 0;overflow:hidden;font-size:17px;color:#eee}
+.screen button{background:none;border:0;padding:0;border-radius:0}
+.screen button:hover:enabled{filter:brightness(1.17);background:#ffffff19}
+.screen button:active:enabled{transform:none;filter:brightness(.8)}
+.desk{position:absolute;inset:0;background:repeating-linear-gradient(125deg,transparent 0 78px,#b6eaff32 79px 80px,transparent 81px 82px),linear-gradient(155deg,#1d6eba,#208fd4 80%)}
+.appIcon{width:64px;height:64px;display:grid;place-items:center;border-radius:3px;position:relative;color:white}
+.phone{background:#147e16}
+.phone svg{transform:scale(.95)}
+.shop{background:#ff9906}
+.folder{color:#e8ce91}
+.folder svg{width:100%;height:100%;stroke-width:1.5}
+.camera.appIcon{background:#111}
+.camera.appIcon svg circle{fill:black}
+.book,.power{background:#057dca}
+.power svg{stroke-width:3}
+.book svg path:not(:first-child){stroke:#087abe}
+.screen .shortcut{width:114px;height:120px;position:absolute;flex-direction:column;justify-content:space-between;padding:10px 0 9px;font-size:15px;text-shadow:0 1px 2px #324561;border:1px solid transparent}
+.screen .shortcut.chosen{background:#a49bc598;border-color:#d8d5e6ac}
+.shortcut b{position:absolute;right:12px;top:4px;width:35px;height:35px;border-radius:50%;border:2px solid white;background:#df3d35;font:bold 26px Arial}
+article{position:absolute;display:flex;flex-direction:column;background:#0c1318;border:1px solid #455d69;box-shadow:0 1px 2px #2224}
+.titlebar{flex:0 0 32px;background:#f8f8f8;color:#898989;font-size:15px;display:flex;align-items:center;gap:10px;padding-left:8px;cursor:move}
+.titlebar .appIcon{width:23px;height:23px;border-radius:0}
+.controls{margin-left:auto;display:flex;height:100%}
+.controls button{width:46px;color:black}
+.controls button:last-child{color:#b00000}
+.screen .controls button:hover{background:#c9ced3}
+.screen .controls button:last-child:hover{background:#ca1515;color:white}
+.telephone{display:flex;flex-direction:column;gap:8px;padding:9px;flex:1;min-height:0}
+.telephone>div:not(.actions){border:1px solid #558278;border-radius:6px;background:#060f12}
+.trust{padding:9px 9px 5px;flex:0 0 66px;display:flex;flex-direction:column;justify-content:space-between}
+.trust>div,.details,.uLine{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.trust span{color:#d0d6d4;font-size:18px}
+.meter{height:7px;flex:1;background:#030909;border:1px solid #243534}
+.meter div{height:100%;background:#38b2b9;transition:width .4s}
+.telephone .identity{flex:0 0 38%;background:#0f1a1f;overflow:hidden;display:flex;flex-direction:column}
+.faceplate{flex:1;min-height:0;background-color:#597a79;background-image:linear-gradient(#a7c1b524 1px,transparent 1px),linear-gradient(90deg,#a7c1b524 1px,transparent 1px);background-size:82px 79px;position:relative}
+.faceplate:after{content:"";position:absolute;inset:7px;border:1px solid #d7ece82e;border-radius:4px}
+.faceplate>div{height:50px;background:#1725229c;display:grid;place-items:center;font:18px "Segoe UI",sans-serif;white-space:nowrap}
+.face{position:absolute;left:0;bottom:0;width:100%;height:calc(100% - 43px)}
+.details{flex:0 0 32px;color:#b0cbc4;font-size:14px;padding:0 12px}
+.eyes,.mouth{transform-box:fill-box;transform-origin:center}
+.eyes{animation:blink 5s infinite}
+.speaking .mouth{animation:talk .2s infinite alternate}
+@keyframes talk{to{transform:scaleY(2.6)}}
+@keyframes blink{0%,92%,97%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.telephone .dialogue{background:#020506;flex:1;min-height:0;display:flex;flex-direction:column;padding:8px 10px;gap:8px}
+.screen .copyChat{margin-left:auto;color:#aad2ca;width:23px;height:23px;background:#0e2424;border:1px solid #557d77;border-radius:4px;flex-shrink:0}
+.messages{overflow-y:auto;display:flex;flex-direction:column;flex:1;gap:12px;user-select:text;overflow-wrap:anywhere;scrollbar-gutter:stable;scrollbar-color:#63686a #080a0c;scrollbar-width:auto}
+.messages::-webkit-scrollbar{width:11px}
+.messages::-webkit-scrollbar-thumb{background:#64676a;border-radius:6px}
+.message{display:flex;width:100%}
+.message:first-child{margin-top:auto}
+.me{justify-content:flex-end}
+.bubble{background:#143659;border:1px solid #587695;color:#89c5ff;border-radius:8px;width:86%;padding:10px;line-height:1.37;white-space:pre-wrap}
+.bubble b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#d4e6fa;background:#2e78c4;border-radius:6px;padding:2px 5px;margin-bottom:9px;font:700 18px "Segoe UI",sans-serif}
+.me .bubble{background:#4a2415;color:#ffc199;border-color:#955434}
+.me .bubble b{background:#a74621;color:#ffdfcf}
+.bubble i{display:inline-block;background:#fff;width:2px;height:15px;animation:pulse .5s infinite alternate}
+.screen .copy{font-size:14px;margin-top:8px}
+.incoming{display:grid;justify-items:center;gap:7px;margin:auto;color:#b3dddb;user-select:none}
+.incoming svg{animation:ring 2s infinite}
+.incoming small{font-size:15px;color:#9fb4ba}
+.compose{height:40px;display:flex;gap:6px;position:relative}
+.compose textarea,.screen .compose button{background:#572412;color:#ffccb4;border:1px solid #b3643e;border-radius:5px}
+.compose textarea{resize:none;padding:6px 8px;flex:1;min-width:0;line-height:26px}
+.compose textarea:focus{border-color:#ff974f}
+.screen .compose button{width:40px;background:#40190e}
+.screen .compose button:disabled{color:#cdbfb8}
+.bars{position:absolute;left:10px;bottom:1px;display:flex;gap:6px}
+.bars i{width:3px;background:#953e20}
+.actions{display:flex;gap:10px;flex:0 0 50px}
+.screen .actions button{border-radius:8px;background:#197133;color:white;width:50px;border:2px solid #4b9e60;font-size:18px}
+.actions button:nth-child(2){flex:1}
+.screen .actions button:first-child{background:white;color:black;border-color:#ccc}
+.screen .actions .hang,.screen .actions .listening{background:#d82937;color:white!important;border-color:#a01c24}
+.screen button:disabled{cursor:default;opacity:.75}
+.camera:not(.appIcon){flex:1;min-height:0;display:grid;place-items:center;background:#372927}
+.camera canvas{width:100%;height:100%;min-height:0;display:block;object-fit:cover;filter:contrast(1.08) saturate(1.13)}
+.camBar{height:26px;flex-shrink:0;display:flex;justify-content:center;background:#111217}
+.screen .camBar button{width:150px;background:#191a1e;border:1px solid #444;border-radius:5px 5px 0 0}
+.taskbar{position:absolute;bottom:0;width:100%;height:80px;background:#1c2b3ce8;display:flex;border-top:1px solid #5b7887;border-bottom:3px solid #566473}
+.taskbar button{width:65px;position:relative}
+.taskbar .appIcon{width:43px;height:43px}
+.screen .taskbar .visible{background:#88898bdf}
+.running:after{position:absolute;bottom:0;left:8px;right:8px;content:"";height:7px;border-radius:4px 4px 0 0;background:#0084dc}
+.spacer{flex:1;border-right:1px solid #63717a}
+.screen .scores,.screen .clock{display:flex;flex-direction:column;font-size:15px;color:#50c975;width:300px;align-items:flex-end;padding:2px 24px;gap:2px}
+.scores strong{color:#f7cb6a;font-weight:400}
+.scores em{color:white}
+.scores span:last-child{color:#ff787c}
+.screen .clock{width:220px;align-items:center;gap:6px;font-size:17px;color:#c4cdd5}
+.endbar{width:28px;border-left:1px solid #80909c}
+.utility{display:flex;flex-direction:column;gap:15px;padding:20px;overflow:auto;height:100%;background:#0c171c}
+.uLine{flex-shrink:0}
+.utility p{color:#bed4d3;font-size:16px;line-height:1.5}
+.utility small{font-size:15px;color:#b6ceca}
+.utility b{font-size:19px}
+.screen .utility button,.unknown{border:1px solid #486b6c;border-radius:5px;padding:9px 14px;background:#173032;color:#dae7e5}
+.list{flex:1;display:grid;gap:7px}
+.list>*{display:flex;justify-content:space-between;align-items:center}
+.unknown{justify-content:flex-start;gap:12px;color:#819597;background:#0a1013;border-style:dashed}
+.screen .search,.modal .primary{padding:11px;background:#188044;border-color:#49ae70;color:white;font-weight:bold}
+.utility .search:disabled{background:#224348;color:#a3bec4}
+.number,.modal input,.modal select{background:#091016;border:1px solid #455660;width:100%;padding:12px}
+.number{font:23px Consolas;letter-spacing:2px;text-align:center}
+.income{margin-top:auto}
+.toast{position:absolute;left:18px;bottom:98px;background:#102634ea;border:1px solid #a1c5d9;padding:12px 17px;max-width:480px;border-radius:5px;z-index:99999;pointer-events:none}
+.red{color:#ff9386}
+.veil{z-index:100000}
+.modal{background:#121d23;border-radius:7px;border:1px solid #4e7470}
+.modal .icon{margin-left:auto}
+.modal h4,.modal .orange{color:#64c8c2}
+.modal p{color:#c7d1d7}
+.splash img{width:45px}
+.result{color:#71df9e}
+.telephone .identity{align-items:stretch;gap:0}
+.shop svg{fill:none;stroke-width:2.4}
+.phone svg path{fill:none}
+.phone svg path:last-child{fill:white}
+.titlebar .camera{color:#222;background:transparent}
+.titlebar .camera svg{fill:none;stroke-width:3}
+.titlebar .camera svg circle{fill:none}
+.taskbar .scores{font-weight:500}
+.camera canvas{filter:contrast(1.09) brightness(.88) saturate(.96)}
+.screen .actions .hang:disabled{background:#dc2937}
+.modal .row button:last-child{margin-left:auto}
+.screen button:focus-visible{outline:2px solid white;outline-offset:-3px}
+
+.tagline{display:flex;align-items:center;height:23px;flex-shrink:0}.tagline small{font-size:13px;color:#eab997;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.details{gap:5px}.details .red{font-weight:bold}
+
+.trust>div:first-child span{font-size:15px}.penalized{pointer-events:none}.penalized .camBar{color:#ffdd52;background:#692323;font-size:16px}.newCall{color:#7debb1;text-align:center}.penalized .titlebar{background:#ffda85;color:#212124}
