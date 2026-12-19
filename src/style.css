@@ -53,7 +53,7 @@ p{line-height:1.8;color:var(--muted)}
 .screen .roomlink{background:#1b3446;border-color:#436983;font-size:16px;min-height:44px}
 .dialinfo{color:#a0b2ba;font-size:14px;text-align:center}.cardstrip{margin-top:auto;padding:11px;background:#17252d;color:#bad3df;border-radius:6px}
 .taskbar .owncard{width:205px;color:#bfe3f5;font-size:15px}.taskbar .exchange{color:#ffb75b}.second .bubble{background:#392951;border-color:#7e60a0;color:#e3cbff}.second .bubble b{background:#68429a}
-.models{display:flex;gap:12px}.models button{flex:1;flex-direction:column}.models button.selected{border-color:#66c9b6}.models strong{color:#6fe9c2}.progress{flex-wrap:wrap;color:#7ae9bd;gap:8px}.progress progress{width:100%;accent-color:#43b590}.splash img{width:72px}
+.models{display:grid;grid-template-columns:1fr 1fr;gap:9px}.models button{flex:1;flex-direction:column}.models button.selected{border-color:#66c9b6}.models strong{color:#6fe9c2}.progress{flex-wrap:wrap;color:#7ae9bd;gap:8px}.progress progress{width:100%;accent-color:#43b590}.splash img{width:72px}
 
 .modal .invitation{font:15px Consolas;text-align:center;color:#94ffda;letter-spacing:.45px}.modal .row select{min-width:0}
 

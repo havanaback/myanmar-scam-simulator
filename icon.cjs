@@ -18,7 +18,7 @@ module.exports=async ctx=>{
  const icons=R.Data.IconFile.from(fs.readFileSync(ico)).icons.map(i=>i.data)
  for(const g of res.entries.filter(e=>e.type===14))R.Resource.IconGroupEntry.replaceIconsForResource(res.entries,g.id,g.lang,icons)
  for(const v of R.Resource.VersionInfo.fromEntries(res.entries)){
- v.setFileVersion(1,4,0,0);v.setProductVersion(1,4,0,0)
+ v.setFileVersion(1,5,0,0);v.setProductVersion(1,5,0,0)
  for(const lang of v.getAvailableLanguages())v.setStringValues(lang,{ProductName:'缅甸诈骗器',FileDescription:'缅甸诈骗器',CompanyName:'Midnight Switchboard',OriginalFilename:'缅甸诈骗器.exe'})
  v.outputToResourceEntries(res.entries)
  }

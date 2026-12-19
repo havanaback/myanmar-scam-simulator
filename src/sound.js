@@ -40,16 +40,40 @@ export function useSound(phase,enabled,punish,queued){
 }
 
 const voices=new Set()
-let until=0,analyser,frame
+let until=0,analyser,frame,captionKey='',showCaption,failSafe
+const timings=new Map()
+function release(){
+ clearTimeout(failSafe)
+ timings.clear();captionKey='';showCaption?.(null)
+}
+function advanceCaption(){
+ const t=ctx.currentTime
+ for(const {start,end,key,from,to} of timings.values()){
+  if(t<start||key!==captionKey)continue
+  const progress=Math.min(1,(t-start)/Math.max(.02,end-start))
+  const n=from+Math.max(1,Math.floor((to-from)*progress))
+  showCaption(prev=>prev?.key===key&&prev.n<n?{key,n}:prev)
+ }
+}
+function watchDelay(){
+ clearTimeout(failSafe)
+ failSafe=setTimeout(release,12000)
+}
 function idle(set){
  clear(levels.caller);cancelAnimationFrame(frame);frame=0
  document.documentElement.style.removeProperty('--jaw')
  set(false)
 }
-export function listenVoice(d,set){
+export function listenVoice(d,set,caption){
+ showCaption=caption
+ if(d?.begin){
+  release();captionKey=d.key;showCaption({key:d.key,n:0});watchDelay()
+  return
+ }
+ if(d?.release){release();return}
  if(!d){
   for(const v of voices){v.onended=null;v.stop();v.disconnect()}
-  voices.clear();until=0;idle(set);return
+  voices.clear();until=0;release();idle(set);return
  }
  if(!ctx)init(true)
  if(ctx.state==='suspended')ctx.resume().catch(()=>{})
@@ -76,8 +100,16 @@ export function listenVoice(d,set){
  gain.gain.linearRampToValueAtTime(0,end)
  until=end+(d.gap??.1)
  src.connect(tone);tone.connect(gain);gain.connect(analyser)
+ if(d.key&&d.key===captionKey){
+  clearTimeout(failSafe)
+  timings.set(src,{key:d.key,from:d.from,to:d.to,start,end})
+ }
  voices.add(src);set(true)
  src.onended=()=>{
+  if(timings.delete(src)&&d.key===captionKey){
+   showCaption(prev=>prev?.key===d.key&&prev.n<d.to?{key:d.key,n:d.to}:prev)
+   if(!timings.size)watchDelay()
+  }
   voices.delete(src);src.disconnect();tone.disconnect();gain.disconnect()
   if(!voices.size)idle(set)
  }
@@ -86,6 +118,7 @@ export function listenVoice(d,set){
   const samples=new Float32Array(analyser.fftSize)
   let jaw=1
   function measure(){
+   advanceCaption()
    analyser.getFloatTimeDomainData(samples);sample(levels.caller,samples)
    let rms=0
    for(const n of samples)rms+=n*n

@@ -1,6 +1,6 @@
 const {spawn}=require('node:child_process'),path=require('node:path'),fs=require('node:fs'),os=require('node:os')
 const AI=require('../desktop/ai.cjs'),G=require('../desktop/game.cjs'),C=require('../desktop/conversation.cjs')
-const port=11436,model=process.argv[3]||'qwen3:4b'
+let port=11436,model=process.argv[3]||'qwen3:4b'
 const cfg={port,model,backend:'ollama'}
 const scenarios=[
  [2,'误拨',['','你妈','草泥马','对不起，刚才我口气不好。','所以你找我到底有什么事？','你打错了，我不是车站的人。']],
@@ -9,7 +9,7 @@ const scenarios=[
  [3,'主动外呼',['','草泥马','对不起，我说话太冲了。']]
 ]
 async function run(){
- if(await AI.detect(port))throw Error('Port 11436 is occupied')
+ cfg.port=port=await require('../desktop/local-port.cjs')(port)
  const home=fs.mkdtempSync(path.join(os.tmpdir(),'game-eval-'))
  const proc=spawn(path.resolve('engine/ollama.exe'),['serve'],{cwd:home,stdio:'ignore',windowsHide:true,
  env:{...process.env,USERPROFILE:home,HOME:home,OLLAMA_HOST:'127.0.0.1:'+port,OLLAMA_MODELS:path.resolve(process.argv[2]||'../outputs/LocalAI'),OLLAMA_NO_CLOUD:'1'}})

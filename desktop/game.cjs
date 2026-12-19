@@ -1,3 +1,4 @@
+const Context=require('./context.cjs')
 const conversation=require('./conversation.cjs')
 const acting=require('./acting.cjs')
 const tasks=require('./tasks.cjs')
@@ -75,10 +76,16 @@ function turn(g,msg){
  const pry=!g.revealed&&/给我.{0,5}(号码|凭证|编号)|报.{0,5}(号码|凭证|编号)|凭证.{0,6}(给我|告诉我|发来)|号码.{0,5}(多少|告诉我|发来)|凭证号|直接说数字/.test(msg)
  const risk={threat:42,insult:18,pressure:12,authority:9,sympathy:-7,apology:-14,flattery:g.who===1?6:-3}
  g.suspicion=clamp(g.suspicion+(wrong?31:0)+(pry?(g.coop?55:g.who===3?17:40):0)+(delta===15?-18:0)+g.tags.reduce((n,t)=>n+Math.round(risk[t]*(g.coop?1.55:g.who===3?.65:1)),0))
+ const admission=Context.stance(g,msg)==='admission'
+ if(admission){
+  g.suspicion=clamp(g.suspicion+(g.admitted?.[Context.speaker(msg)]?14:g.who===3?38:54))
+  g.trust=clamp(g.trust-8)
+ }
+ Context.track(g,msg)
  if(g.suspicion>=100)lose(g,'怀疑值已满，对方主动挂断','')
  else if(!g.trust)lose(g,'被来电者识破','')
  else if(!g.patience)lose(g,'耐心耗尽',' ')
- g.feeling=acting.feel(g,msg)
+ g.feeling=Context.stance(g,msg)?(g.anger>=60?'anger':'guard'):acting.feel(g,msg)
  conversation.advance(g,msg)
  tasks.update(g,msg)
  const unlock=g.phase==='live'&&g.trust>=g.threshold&&!g.revealed&&g.steps.every(Boolean)

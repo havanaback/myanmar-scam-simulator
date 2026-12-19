@@ -59,6 +59,7 @@ export default function Desktop(props){
   seen.current=k;textGesture(last.text)
  },[s.pending,g.transcript.length,g.id,live])
  const guest=s.room.role==='guest',idle=g.phase==='idle',capturing=useRef(0)
+ useEffect(()=>{props.setListening(!!mic)},[mic])
  useEffect(()=>{if(!live||busy){capturing.current++;stop(true);listen(false)}},[live,busy])
  async function record(){
  if(mic){stop();return}
@@ -131,7 +132,11 @@ export default function Desktop(props){
  <div className="details" title={g.tags.length?'本轮语气 · '+g.tags.join('、')+'　愤怒变化 '+(g.angerDelta>0?'+':'')+g.angerDelta:'语气平和时愤怒逐轮下降'}>{ring?<span>{i.ready?g.purpose+' · '+name+' · '+g.age+' 岁':'AI 待连接'}</span>:<><span>{g.age} 岁 · {g.trait==='耐心'?'温和':g.trait} · 耐心 {g.patience}</span><span className={g.anger>=60?"red":""}>{g.mood}{g.anger>0?' · 怒 '+g.anger:''}</span><span>{time(seconds)}</span></>}</div></div>
  <div className="dialogue"><div className="tagline"><small title="本轮识别到的语气与愤怒变化">{live&&g.tags.length?g.tags.join(" · ")+"　愤怒 "+(g.angerDelta>0?"+":"")+g.angerDelta:""}</small><button title="复制对话" className="copyChat" onClick={()=>copy(chat.map(m=>(m.me?m.tag||'我':name)+'：'+m.text).join('\n'))}><Copy size={15}/></button></div>
  <div className="messages">{ring&&<div className="incoming"><PhoneCall size={30}/><strong>{name} 正在来电</strong><small>{i.ready?'主动来电 · 接听后自由对话':'点击下方按钮配置 AI'}</small></div>}
- {[...chat,...(waiting?[{text:writing,pending:true}]:[])].map((m,k)=>{
+ {[...chat,...(waiting?[{text:writing,pending:true}]:[])].flatMap(m=>{
+  if(m.me||!m.text)return [m]
+  const parts=m.text.split(/(?<=[。！？!?])(?=[^。！？!?\s])|\n+(?!任务凭证)/u).filter(v=>v.trim())
+  return parts.length?parts.map((text,j)=>({...m,text,pending:m.pending&&j===parts.length-1})): [m]
+ }).map((m,k)=>{
  const code=m.text.match(/(?:GAME|STAR|GIFT|DATE)-\d{4}-\d{4}$/)?.[0]
  return <div key={k} className={'message '+(m.me?(m.tag==='玩家 2'?'me second':'me'):'')}><div className="bubble">
  <b>{m.me?m.tag||'我':g.kind.toLowerCase().replace(/(^| |")[a-z]/g,c=>c.toUpperCase())}</b>

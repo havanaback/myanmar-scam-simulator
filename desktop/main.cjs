@@ -12,14 +12,15 @@ const home=process.env.PORTABLE_EXECUTABLE_DIR|| (app.isPackaged?path.dirname(pr
 const settings=join(app.getPath('userData'),'line.json')
 const logs=app.getPath('logs')
 const Room=require('./room.cjs'),download=require('./download.cjs'),privateModels=join(app.getPath('userData'),'models')
+let servicePort=11435
 let win,g=G.outgoing(),busy=false,controller,voice,server,startedDir,status=[],amount=0
 const progress=join(app.getPath('userData'),'market.json')
 let profile=Tasks.account()
 try{profile=Tasks.account(JSON.parse(fs.readFileSync(progress,'utf8')))}catch{}
 function storeMarket(){fs.mkdirSync(path.dirname(progress),{recursive:true});fs.writeFileSync(progress,JSON.stringify(profile))}
-let cfg={rate:1,fx:true,limit:180,backend:'ollama',model:AI.models[2],tts:true,secret:'',dir:''}
+let cfg={follow:true,rate:1,fx:true,limit:180,backend:'ollama',model:AI.models[2],tts:true,secret:'',dir:''}
 try{let s=JSON.parse(fs.readFileSync(settings,'utf8'))
- cfg={rate:rates.includes(s.rate)?s.rate:1,fx:s.fx!==false,limit:[90,180,300].includes(s.limit)?s.limit:180,backend:s.backend==='deepseek'?'deepseek':'ollama',model:AI.models.includes(s.model)?s.model:AI.models[0],tts:s.speechV2?s.tts:true,secret:s.secret||'',dir:s.dir||''}
+ cfg={follow:s.follow!==false,rate:rates.includes(s.rate)?s.rate:1,fx:s.fx!==false,limit:[90,180,300].includes(s.limit)?s.limit:180,backend:s.backend==='deepseek'?'deepseek':'ollama',model:AI.models.includes(s.model)?s.model:AI.models[0],tts:s.speechV2?s.tts:true,secret:s.secret||'',dir:s.dir||''}
 }catch{}
 function save(){
  fs.mkdirSync(path.dirname(settings),{recursive:true})
@@ -38,15 +39,16 @@ function localDir(){
 }
 async function launch(dir){
  if(!dir||server)return
+ servicePort=await require('./local-port.cjs')(servicePort)
  const bin=join(base,'engine','ollama.exe')
  if(!fs.existsSync(bin))return
  const root=join(app.getPath('userData'),'engine')
  fs.mkdirSync(root,{recursive:true})
- const child=spawn(bin,['serve'],{cwd:root,windowsHide:true,stdio:'ignore',env:{...process.env,USERPROFILE:root,HOME:root,OLLAMA_MODELS:dir,OLLAMA_HOST:'127.0.0.1:11435',OLLAMA_NO_CLOUD:'1',OLLAMA_CONTEXT_LENGTH:'4096',OLLAMA_KEEP_ALIVE:'10m'}})
+ const child=spawn(bin,['serve'],{cwd:root,windowsHide:true,stdio:'ignore',env:{...process.env,USERPROFILE:root,HOME:root,OLLAMA_MODELS:dir,OLLAMA_HOST:'127.0.0.1:'+servicePort,OLLAMA_NO_CLOUD:'1',OLLAMA_CONTEXT_LENGTH:'4096',OLLAMA_KEEP_ALIVE:'10m'}})
  server=child;startedDir=dir
  const clear=()=>{if(server===child){server=null;startedDir=null}}
  child.on('exit',clear);child.on('error',clear)
- for(let i=0;i<30&&server;i++){await delay(190);if(await AI.detect(11435))break}
+ for(let i=0;i<30&&server;i++){await delay(190);if(await AI.detect(servicePort))break}
 }
 let checking
 async function scan(){
@@ -54,11 +56,11 @@ async function scan(){
  checking=(async()=>{
   const dir=localDir()
   if(server&&dir&&startedDir!==dir){server.kill();server=null;await delay(650)}
-  let [other,own]=await Promise.all([AI.detect(),AI.detect(11435)])
+  let [other,own]=await Promise.all([AI.detect(),server?AI.detect(servicePort):null])
   if(cfg.backend==='ollama'&&dir&&!own&&(!other?.includes(cfg.model)||AI.models.slice(2).includes(cfg.model))){
-   await launch(dir);own=await AI.detect(11435)
+   await launch(dir);own=await AI.detect(servicePort)
   }
-  status=[{port:11435,list:own},{port:11434,list:other}]
+  status=[{port:servicePort,list:own},{port:11434,list:other}]
   if(!fs.existsSync(settings)||cfg.backend==='ollama'&&!status.some(s=>s.list?.includes(cfg.model))){
    const first=[...AI.models.slice(2),...AI.models.slice(0,2)].find(m=>other?.includes(m)||own?.includes(m))
    if(first){cfg.model=first;if(dir)cfg.dir=dir;save()}
@@ -68,7 +70,7 @@ async function scan(){
 }
 function info(){
  const route=status.find(s=>s.list?.includes(cfg.model))
- return {rate:cfg.rate,limit:cfg.limit,fx:cfg.fx,backend:cfg.backend,model:cfg.model,models:AI.models,installed:AI.models.filter(m=>status.some(s=>s.list?.includes(m))),connected:status.some(s=>s.list),hasKey:!!key(),tts:cfg.tts,ready:cfg.backend==='deepseek'?!!key():!!route,port:route?.port,version:app.getVersion(),local:!!localDir()}
+ return {follow:cfg.follow,rate:cfg.rate,limit:cfg.limit,fx:cfg.fx,backend:cfg.backend,model:cfg.model,models:AI.models,installed:AI.models.filter(m=>status.some(s=>s.list?.includes(m))),connected:status.some(s=>s.list),hasKey:!!key(),tts:cfg.tts,ready:cfg.backend==='deepseek'?!!key():!!route,port:route?.port,version:app.getVersion(),local:!!localDir()}
 }
 function send(topic,data){if(win&&!win.isDestroyed())win.webContents.send(topic,data)}
 let paused=false,pending='',partial='',remote=null,nextCall=0,ringEnd=0,job,transfer=null,readyOnce=false
@@ -127,18 +129,28 @@ async function fetchModel(m){
  job=new AbortController()
  try{
   const dir=localDir()||privateModels
-  if(!download.has(dir,m))await download.install(m,dir,join(base,'engine','catalog'),notifyTransfer,job.signal)
+  if(Object.hasOwn(download.official,m)&&!download.has(dir,m)){
+   fs.mkdirSync(dir,{recursive:true})
+   notifyTransfer({model:m,status:'正在连接 Ollama 模型库…'})
+   if(server&&startedDir!==dir){server.kill();server=null;await delay(500)}
+   if(!server)await launch(dir)
+   if(!server)throw Error('本地服务启动失败，请重新打开游戏。')
+   await download.pull(m,servicePort,notifyTransfer,job.signal)
+   job.signal.throwIfAborted()
+  }else if(!download.has(dir,m))await download.install(m,dir,join(base,'engine','catalog'),notifyTransfer,job.signal)
   cfg.dir=dir;cfg.backend='ollama';cfg.model=m;save()
   notifyTransfer({model:m,status:'正在启动模型…'})
   await scan()
   const a=info();send('config',a);prepare();schedule()
-  notifyTransfer({status:a.ready?'模型已就绪，可以拨号。':'下载完成，请重新检测本地服务。'})
+  notifyTransfer({status:a.ready&&a.model===m?'模型已就绪，可以拨号。':'下载完成，请重新检测本地服务。'})
  }catch(e){notifyTransfer({status:job.signal.aborted?'已暂停，再次点击即可续传。':/^[一-龥]/.test(e.message)?e.message:'下载失败，请检查网络与磁盘写入权限。'})}
  finally{job=null}
 }
+let continuation
+function cancelFollow(){continuation?.abort();continuation=null}
 let engine,seq=0,inflight,queue=[]
 function mute(){
- seq++;queue=[];voice?.kill();voice=null;send('audio',null)
+ cancelFollow();seq++;queue=[];voice?.kill();voice=null;send('audio',null)
 }
 function getEngine(){
  if(engine)return engine
@@ -150,7 +162,7 @@ function getEngine(){
   const job=inflight;inflight=null
   if(job.id===seq){
    if(d.error)fallback(job.text,job)
-   else send('audio',d)
+   else send('audio',{...d,key:job.key,from:job.from,to:job.to})
   }
   dispatch()
  })
@@ -170,12 +182,13 @@ function dispatch(){
  if(!worker){fallback(job.text,job);return}
  inflight=job;worker.postMessage(job)
 }
-function speech(actor,preview=false){
- const id=seq
- return phrases((text,index)=>{
+function speech(actor,preview=false,position=actor.transcript.length-1){
+ const id=seq,key=actor.id+'/'+position
+ if(!preview&&cfg.tts&&actor.phase==='live')send('audio',{begin:true,key})
+ return phrases((text,index,end,length)=>{
   if(id!==seq||(!preview&&!cfg.tts))return
   try{
-   queue.push({id,text,index,rate:cfg.rate,who:actor.who,feeling:actor.feeling,anger:actor.anger})
+   queue.push({id,text,index,key,from:end-length,to:end,rate:cfg.rate,who:actor.who,feeling:actor.feeling,anger:actor.anger})
    dispatch()
   }catch{note('speech unavailable')}
  })
@@ -201,7 +214,7 @@ function prepare(){
   if(g.id!==current.id||busy||!['idle','ring'].includes(g.phase))return
   const task=prepared={id:current.id,model:a.model,port:a.port,controller:new AbortController(),text:''}
   task.result=(async()=>{
-   const timeout=setTimeout(()=>task.controller.abort(),60000)
+   const timeout=setTimeout(()=>task.controller.abort(),110000)
    try{
     for await(const bit of AI.stream(a,'',current,{},'',task.controller.signal)){
      task.text+=bit;task.onText?.(task.text)
@@ -212,7 +225,7 @@ function prepare(){
  },180)
 }
 function fallback(line,actor){
- note('speech fallback')
+ send('audio',{release:true});note('speech fallback')
  const ps="$v=New-Object -ComObject SAPI.SpVoice; $v.Rate="+([0,-1,3,-3][actor.who]+(actor.anger>=60?2:0))+"; [void]$v.Speak([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::ReadLine())),16)"
  voice=spawn(join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe'),['-NoProfile','-NonInteractive','-Command',ps],{windowsHide:true,stdio:['pipe','ignore','ignore']})
  voice.on('error',()=>note('speech unavailable'));voice.stdin.on('error',()=>{})
@@ -221,6 +234,31 @@ function fallback(line,actor){
 function checkClock(){
  if(!G.expire(g))return false
  controller?.abort();mute();releaseMic();push();return true
+}
+// Let the local character pick up a loose end once after a real pause.
+// This never creates a user turn or triggers scoring, unlocks, or paid requests.
+async function followUp(id){
+ const a=info(),current=g
+ if(!cfg.follow||!a.ready||a.backend!=='ollama'||busy||continuation||paused||room.role||g.phase!=='live'||!g.round||g.revealed||g.followed===g.round||g.deadline-Date.now()<11000||id!==g.id+'/'+g.round)return
+ const msg=g.history.at(-2)?.content
+ if(!msg||/再见|别说了|等一下|先别说|闭嘴|不要再|挂了|说完了|不用了|安静/.test(msg))return
+ const request=continuation=new AbortController()
+ const timeout=setTimeout(()=>request.abort(),12000)
+ const round=g.round
+ try{
+  let line=''
+  for await(const part of AI.stream(a,'',g,{follow:true},msg,request.signal))line+=part
+  line=AI.dialogue(line,msg)
+  if(current!==g||g.round!==round||request.signal.aborted||busy||paused||g.phase!=='live'||checkClock())return
+  g.followed=round
+  if(!line||line.length>56||/对方沉默|短暂停顿|没有开口|对方还没|接着说|^\s*[（(]/.test(line))return
+  g.history.at(-1).content+='\n'+line
+  g.transcript.push({text:line,follow:true})
+  g.lastLine=line
+  speak(line,g)
+  push()
+ }catch{ /* An optional remark can be interrupted without an error toast. */ }
+ finally{clearTimeout(timeout);if(continuation===request)continuation=null}
 }
 async function talk(msg,player=1){
  if(busy||!info().ready|| (msg?g.phase!=='live':!['idle','ring'].includes(g.phase)))return {error:'请先检查 AI 连接'}
@@ -241,9 +279,9 @@ async function talk(msg,player=1){
  const input=msg&&g.coop?tag+'：'+msg:msg
  push()
  const request=new AbortController();controller=request
- const timeout=setTimeout(()=>request.abort(),65000)
+ const timeout=setTimeout(()=>request.abort(),msg?65000:120000)
  let line=''
- const speakPart=speech(next),config=info()
+ const speakPart=speech(next,false,next.transcript.length+(pending?1:0)),config=info()
  function receive(value){
   if(request.signal.aborted||active!==g)return
   line=value;partial=line
@@ -324,14 +362,17 @@ async function action(_,op,val){
  if(_.sender!==win.webContents||_.senderFrame!==win.webContents.mainFrame)return
  try{
   checkClock()
-  if(op==='modal'){paused=!!val;if(!paused&&g.phase==='idle')schedule();return}
+  if(op==='cancelFollow'){cancelFollow();return}
+  if(op==='follow'){return followUp(val)}
+  if(op==='autoFollow'){cfg.follow=!!val;cancelFollow();save();return info()}
+  if(op==='modal'){paused=!!val;if(paused)cancelFollow();if(!paused&&g.phase==='idle')schedule();return}
   if(op==='fx'){cfg.fx=!!val;save();return info()}
   if(op==='limit'&&[90,180,300].includes(val)){cfg.limit=val;save();return info()}
   if(op==='quit'){app.quit();return}
   if(op==='mic')return microphone(val)
   if(op==='silence'){mute();if(state().game.phase==='live')readyMic();return}
   if(op==='privacy')return shell.openExternal('ms-settings:privacy-microphone')
-  if(op==='download'){if(!busy)fetchModel(val);return}
+  if(op==='download'){if(!busy&&typeof val==='string')fetchModel(val);return}
   if(op==='cancelDownload'){job?.abort();return}
   if(op==='leave'){room.leave();reset();push();return}
   if(op==='host'&&g.phase==='idle'&&!busy&&info().ready&&!room.role){room.host(val);reset();push();return}
@@ -386,7 +427,7 @@ async function action(_,op,val){
   if(op==='backend'&&['ollama','deepseek'].includes(val)){
    cfg.backend=val;save();if(val==='ollama')await scan();prepare();return info()
   }
-  if(op==='model'&&AI.models.includes(val)){cfg.model=val;save();await scan();prepare();return info()}
+  if(op==='model'&&AI.models.includes(val)&&info().installed.includes(val)){cfg.model=val;save();await scan();prepare();return info()}
   if(op==='reset'){if(profile.bankrupt){profile=Tasks.account({...profile,balance:300,card:null,bankrupt:false});storeMarket()}reset();push();return}
   if(op==='answer')return talk('')
   if(op==='message'&&typeof val==='string'&&val.trim()&&val.length<=400)return talk(val.trim())

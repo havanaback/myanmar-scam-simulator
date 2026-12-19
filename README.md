@@ -5,7 +5,7 @@
 
 **Windows x64 · 中文 AI 电话推理游戏 · 单人通话 / 双人群聊**
 
-[下载完整安装包](https://github.com/havanaback/myanmar-scam-simulator/releases/download/v1.4.0/Myanmar-Scam-Simulator-Setup-1.4.0-x64.exe)　·　[更新记录](https://github.com/havanaback/myanmar-scam-simulator/releases)　·　[对话评测](docs/evaluation.md)
+[下载完整安装包](https://github.com/havanaback/myanmar-scam-simulator/releases/download/v1.5.0/Myanmar-Scam-Simulator-Setup-1.5.0-x64.exe)　·　[更新记录](https://github.com/havanaback/myanmar-scam-simulator/releases)　·　[对话评测](docs/evaluation.md)
 
 </div>
 
@@ -17,12 +17,23 @@
 
 ## 第一次上班
 
-1. 在 [v1.4.0 发布页](https://github.com/havanaback/myanmar-scam-simulator/releases/tag/v1.4.0) 下载唯一的 `.exe` 附件，双击安装。安装包约 667 MB，包含运行环境、中文语音识别和四种角色音色。无需单独安装 Ollama 或 Windows 语音包。
-2. 打开「模型与语音」。推荐下载 **Qwen3 4B**（约 2.50 GB），内存有限可选 **Qwen2.5 1.5B**（约 1.12 GB）。下载支持断点续传和 SHA-256 校验。旧版玩家可以选择已有的 LocalAI 文件夹。也可以配置自己的 DeepSeek 密钥，服务商可能收费。
+1. 在 [v1.5.0 发布页](https://github.com/havanaback/myanmar-scam-simulator/releases/tag/v1.5.0) 下载唯一的 `.exe` 附件，双击安装。安装包约 667 MB，包含运行环境、中文语音识别和四种角色音色。无需单独安装 Ollama 或 Windows 语音包。
+2. 打开「模型与语音」。推荐 **Qwen3.5 4B**（约 3.3 GB）。也可选 **Qwen3.5 9B**（约 6.6 GB）、Qwen3 4B 或 Qwen2.5 1.5B。下载支持断点续传和 SHA-256 校验。旧版玩家可以选择已有的 LocalAI 文件夹。也可以配置自己的 DeepSeek 密钥，服务商可能收费。
 3. 模型就绪后关闭设置，点「拨打电话」。按 Enter 发送，Shift + Enter 换行。点麦克风开始说话，稍作停顿，检查识别草稿后再发送。
 4. 打开「Random Apps」找线索，每 20 秒可查一条。第一次说对一条加 15 点信任，重复无加成。完成当前任务后，把聊天框中的虚构凭证粘到终端验证。怀疑满格、耐心耗尽或超时都会结束通话。
 
-## 1.4.0 这通电话有什么不同
+## 1.5.0 让角色把话接下去
+
+在「模型与语音」选择 [Qwen3.5 4B](https://ollama.com/library/qwen3.5:4b) 或 [Qwen3.5 9B](https://ollama.com/library/qwen3.5:9b)。已有玩家会保留原来的选择。建议 8 GB 显存电脑先试 4B，9B 对显存和内存的要求更高。新模型由内置 Ollama 从官方模型库获取，首次下载需要联网。
+
+- **先听整句话。** 有人一边爆粗一边提问，角色会结合之前的谈话回应实质问题。系统会检查回复开头是否在原样复述对方。角色可能回嘴和说粗话，语气因人而异。
+- **把前后文串起来。** 每通电话独立记忆。两位玩家的称呼、宠物名和更正记录分开保留。聊天中途也能回到来电目的。
+- **说到哪，显示到哪。** 开启朗读时，字幕依照每段声音的实际播放进度逐步显示。多个意思拆成气泡。关闭朗读后随生成显示。播放中发新消息可以打断语音。
+- **停顿也会接话。** 单人本地通话里，如果你没在输入、开麦或打开菜单，停顿约五秒后角色可以自己再补一句。每轮最多一次，不扣耐心。可在设置关闭。联机与在线模型不额外发起这类请求。
+
+![模型选择和主动补话设置](docs/images/models.png)
+
+## 通话和工位
 
 | 对方说话时 | 你开麦时 |
 | --- | --- |

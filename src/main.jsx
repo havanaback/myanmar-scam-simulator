@@ -27,9 +27,10 @@ function Options({i,setI,close,transfer}){
  <div className="tabs">{['ollama','deepseek'].map(b=><button key={b} disabled={wait} className={b===i.backend?'on':''} onClick={()=>update('backend',b)}>{b==='ollama'?'Ollama · 本地':'DeepSeek · 云端'}</button>)}</div>
  {i.backend==='ollama'?<>
  <div className="row"><strong>本地模型</strong><button disabled={wait} onClick={()=>update('refresh')}><RefreshCw size={15}/>重新检测</button></div>
- <select disabled={wait} value={i.model} onChange={e=>update('model',e.target.value)}>{i.models.map(m=><option key={m} value={m}>{m}　{!i.connected?'服务未连接':i.installed.includes(m)?'已安装':'未安装'}</option>)}</select>
+ <select disabled={wait} value={i.model} onChange={e=>update('model',e.target.value)}>{i.models.map(m=><option key={m} value={m} disabled={!i.installed.includes(m)}>{m}　{!i.connected?'服务未连接':i.installed.includes(m)?'已安装':'未安装'}</option>)}</select>
  <p>{i.ready?'本地 AI 已连接 · 127.0.0.1:'+i.port:'内置运行环境，任选一个模型下载后即可拨号。'}</p>
- <div className="models">{[['qwen3:4b','推荐 · 对话优先','2.50 GB'],['qwen2.5:1.5b','轻量 · 速度优先','1.12 GB']].map(([m,label,bytes])=><button className={i.model===m?'selected':''} key={m} disabled={!!transfer?.model||wait} onClick={()=>i.installed.includes(m)?update('model',m):call('download',m)}><b>{m}</b><small>{label}</small><strong>{i.installed.includes(m)?i.model===m?'正在使用':'切换模型':'下载 '+bytes}</strong></button>)}</div>
+ <div className="models">{[['qwen3.5:4b','推荐 · 日常通话','约 3.3 GB'],['qwen3.5:9b','进阶 · 更吃显存','约 6.6 GB'],['qwen3:4b','经典 · 占用较低','2.50 GB'],['qwen2.5:1.5b','轻量 · 速度优先','1.12 GB']].map(([m,label,bytes])=><button className={i.model===m?'selected':''} key={m} disabled={!!transfer?.model||wait} onClick={()=>i.installed.includes(m)?update('model',m):call('download',m)}><b>{m}</b><small>{label}</small><strong>{i.installed.includes(m)?i.model===m?'正在使用':'切换模型':'下载 '+bytes}</strong></button>)}</div>
+ <small>Qwen3.5 由 Ollama 官方模型库下载。8 GB 显存建议先用 4B，9B 在显存不足时可能更慢。</small>
  {transfer&&<div className="progress">{transfer.status} {transfer.bytes?Math.floor(100*transfer.done/transfer.bytes)+'%':''}{!!transfer.model&&<button onClick={()=>call('cancelDownload')}>暂停</button>}{!!transfer.bytes&&<progress max={transfer.bytes} value={transfer.done}/>}</div>}
  <button disabled={wait} onClick={()=>update('directory')}><FolderOpen size={16}/>选择 LocalAI 文件夹</button>
  </>:<>
@@ -41,6 +42,7 @@ function Options({i,setI,close,transfer}){
  {(wait||tip)&&<p className="orange">{wait?'正在连接…':tip}</p>}
  <div className="row option"><span>铃声、挂断与惩罚音效</span><button disabled={wait} onClick={()=>update('fx',!i.fx)}>{i.fx?'已开启':'已关闭'}</button></div>
  <div className="row"><span>每通时限（下次接听生效）</span><select style={{width:130}} disabled={wait} value={i.limit} onChange={e=>update('limit',Number(e.target.value))}>{[90,180,300].map(k=><option key={k} value={k}>{k} 秒</option>)}</select></div>
+ <div className="row option"><span>单人本地 · 停顿后主动补一句</span><button disabled={wait} onClick={()=>update('autoFollow',!i.follow)}>{i.follow?'已开启':'已关闭'}</button></div>
  <div className="row option"><span>角色语音 · 本地多音色</span><button disabled={wait} onClick={()=>update('tts',!i.tts)}>{i.tts?'已开启':'已关闭'}</button></div>
  <div className="row"><b>语速 · {i.rate}×</b><small>选好语速后，点击角色试听</small></div>
  <div className="rateChoice">{[.85,.95,1,1.1,1.2].map((r,j)=><button key={r} aria-pressed={i.rate===r} className={i.rate===r?'selected':''} disabled={wait} onClick={()=>update('rate',r)}>{['慢速','舒缓','自然','轻快','快速'][j]}<br/>{r}×</button>)}</div>
@@ -68,16 +70,17 @@ function Rooms({s,i,close,options}){
 }
 function App(){
  const [s,setS]=use(null),[i,setI]=use(null),[now,tick]=use(Date.now()),[modal,show]=use(''),[draft,edit]=use(''),[num,type]=use(''),[error,warn]=use(''),[err,alert]=use(''),[waiting,wait]=use(false)
- const [voicing,voice]=use(false),[transfer,download]=use(null)
+ const [caption,setCaption]=use(null),[voicing,voice]=use(false),[transfer,download]=use(null)
+ const [listening,setListening]=use(false)
  const bottom=useRef(),input=useRef(),lock=useRef(false)
  useEffect(()=>{
-  window.line.on('rejected',v=>{edit(v);alert('消息未送达，请等待对方说完后重试。')});window.line.on('audio',d=>listenVoice(d,voice));window.line.on('state',setS);window.line.on('config',setI);window.line.on('download',download)
+  window.line.on('rejected',v=>{edit(v);alert('消息未送达，请等待对方说完后重试。')});window.line.on('audio',d=>listenVoice(d,voice,setCaption));window.line.on('state',setS);window.line.on('config',setI);window.line.on('download',download)
   call('init').then(a=>{setI(a.info);setS(a);download(a.transfer);if(!a.info.ready)show('options')})
   const id=setInterval(()=>tick(Date.now()),125)
   return ()=>clearInterval(id)
  },[])
  useEffect(()=>{call('modal',!!modal)},[modal])
- useEffect(()=>{bottom.current?.scrollIntoView({block:'end'})},[s?.partial,s?.game?.transcript?.length,waiting])
+ useEffect(()=>{bottom.current?.scrollIntoView({block:'end'})},[caption,s?.partial,s?.game?.transcript?.length,waiting])
  useEffect(()=>{if(!s?.busy&&!waiting&&s?.game?.phase==='live'&&!modal)input.current?.focus()},[s?.busy,waiting,modal,s?.game?.phase])
  const penaltyAt=s?.game?.reason==='任务超时'?s.game.end:0
  const punishing=!!penaltyAt&&now-penaltyAt<6900
@@ -86,8 +89,24 @@ function App(){
  useEffect(()=>{if(s?.game?.end)show('')},[s?.game?.end])
  useEffect(()=>{edit('');warn('');type('');alert('')},[s?.game?.id])
  useEffect(()=>{if(s?.game?.phase==='ring')show('')},[s?.game?.phase])
+ const last=s?.game?.transcript.at(-1)
+ const idleKey=s?.game?.id+'/'+s?.game?.round
+ const canFollow=i?.follow&&i.backend==='ollama'&&s?.game?.phase==='live'&&s.game.round>0&&!s.room.role&&!s.busy&&!waiting&&!modal&&!draft&&!voicing&&!listening&&!last?.follow&&!last?.me&&(!i.tts||!caption||caption.n>=last?.text.length)
+ useEffect(()=>{
+  if(!canFollow)return
+  const timer=setTimeout(()=>call('follow',idleKey),4800)
+  return ()=>{clearTimeout(timer);call('cancelFollow')}
+ },[canFollow,idleKey])
  if(!s||!i)return <div className="splash"><img src={logo}/>正在连接夜班线路…</div>
  const {game:g,amount}=s,live=g.phase==='live',ring=g.phase==='ring',won=g.phase==='won',busy=waiting||s.busy,open=live&&g.revealed&&g.trust>=g.threshold
+ const chat=[...g.transcript,...(s.pending?[s.pending]:[])]
+ const visible=(line,pos)=>i.tts&&live&&caption?.key===g.id+'/'+pos?line.slice(0,caption.n):line
+ const writing=visible(s.partial,chat.length)
+ const tail=chat.at(-1)
+ if(tail&&!tail.me){
+  const text=visible(tail.text,chat.length-1)
+  if(text!==tail.text)chat[chat.length-1]={...tail,text,pending:true}
+ }
  const seconds=g.start?Math.max(0,((g.end||now)-g.start)/1000):0,cd=Math.max(0,Math.min(20,Math.ceil((g.next-now)/1000))),all=g.unlocked.length===g.total
  async function talk(message=''){
   if(lock.current||busy)return
@@ -106,7 +125,7 @@ function App(){
  function insert(c){edit(d=>(d+(d?' ':'')+c.value).slice(0,400));input.current?.focus()}
  async function verify(){if(open&&num&&!busy){const r=await call('verify',num);warn(r==='wrong'?'号码不匹配，请核对后重试':'')}}
  return <>
- <Desktop {...{s,i,setI,show,g,now,seconds,time,punishing,penaltyAt,voicing,live,ring,busy,open,cd,all,chat:[...g.transcript,...(s.pending?[s.pending]:[])],waiting:s.busy,writing:s.partial,input,bottom,draft,edit,talk,submit,insert,verify,num,type,err,error,warn}}/>
+ <Desktop {...{setListening,s,i,setI,show,g,now,seconds,time,punishing,penaltyAt,voicing,live,ring,busy,open,cd,all,chat,waiting:s.busy,writing,input,bottom,draft,edit,talk,submit,insert,verify,num,type,err,error,warn}}/>
  {modal==='menu'&&<Modal title="系统菜单" close={()=>show('')}><button disabled={busy} onClick={()=>show('options')}>AI 与语音设置</button><button onClick={()=>show('help')}>玩法说明</button><button onClick={()=>call('quit')}>退出游戏</button></Modal>}
  {modal==='rooms'&&<Rooms {...{s,i}} close={()=>show('')} options={()=>show('options')}/>}
  {modal==='options'&&<Options {...{i,setI,transfer}} close={()=>show('')}/>}

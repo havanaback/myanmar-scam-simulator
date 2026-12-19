@@ -1,16 +1,15 @@
-// Game state and speech acts are determined locally. Sample lines illustrate tone only.
+const Context=require('./context.cjs')
 const missions={
  '误拨':{aim:'你在星港站丢了绿皮箱，打来问车站失物招领处有没有人捡到。你不知道箱子在哪。',mark:/皮箱|失物|行李|箱子|箱包|招领/},
  '求助':{aim:'你正要去坐末班车，还没上车，你是迷路的乘客，你打来向对方求助，想知道检票口在哪。',mark:/检票|末班|赶车|车站|赶不上|问路|哪边走/},
  '未知':{aim:'你打电话是为了问对方愿不愿意互换一张星卡，看看谁运气好。还没开局，不解释规则，不暴露同行身份。',mark:/星卡|换卡|换张|交换|比运气|碰碰运气/}
 }
 const voices=[
- ['外冷内热，先克制，烦了说反话。','还好我开了免提，不然这句得贴着耳朵挨。','淡淡地点破对方没教养，像“好大的本事”这样的反话。'],
- ['沉稳直接，冷幽默，专挑逻辑漏洞。','你这话我倒回去听了两遍，还是没对上。','用反问挤兑他，嘴上很凶却没半点道理。'],
- ['性子急，嘴快，爱吐槽，火大时爆粗口。','好家伙，你这弯拐得我差点没跟上。','劈头就是一句“靠”或“你他妈”，用一句损人的反问怼他。'],
- ['慢悠悠，亲切，爱用生活里的事调侃，真生气时会训人。','我这老花镜都戴上了，也没看明白。','先叹口气，再用长辈的口气损一下他的臭脾气。']
+ '慢热，喜欢反话，生气时越说越短。','说话干脆，用冷幽默指出矛盾。','22岁女生，嘴快，真被惹毛时会直接骂回去，日常普通话，不用方言。','像老街坊，平常宽厚，真生气时会训人。'
 ]
 function intent(g,msg){
+ const stance=Context.stance(g,msg)
+ if(stance)return stance
  if(g.tags.includes('insult'))return 'insult'
  if(g.tags.includes('threat'))return 'threat'
  if(g.tags.includes('apology'))return 'apology'
@@ -25,10 +24,11 @@ function intent(g,msg){
 function advance(g,msg){
  const mission=missions[g.purpose]
  g.act=intent(g,msg)
+ g.justAnswered=false
  if(!mission)return
  const match=g.purpose==='求助'?/左转|右转|直走|往[左右前]|[一二三四五六七八九\d]号[口门]/:g.purpose==='误拨'?/捡到|找到了|在.{0,6}(服务台|前台)|没人交/:/同意|不玩|不换|愿意换/
  if(g.act==='wrong')g.progress='wrong'
- else if(match.test(msg)&&!g.tags.includes('insult')){g.progress='answered';g.lead=msg.slice(0,70)}
+ else if(match.test(msg)&&!/[?？]|怎么走|是不是/.test(msg)&&!g.tags.includes('insult')){g.justAnswered=true;g.progress='answered';g.lead=msg.slice(0,70)}
 }
 function scene(g,msg){
  const mission=missions[g.purpose]
@@ -41,31 +41,35 @@ function scene(g,msg){
  else if(act==='recall')move='先回答记忆问题。'
  else if(act==='apology')move='接下道歉，若提正事只能是刚才这件事。'
  else if(act==='wrong')move='反应过来自己可能打错，保留原来要办的事。'
- else if(g.progress==='answered')move='仅跟进对方的答复。'
- else if(g.round>=2&&!mission.mark.test(g.history.at(-1)?.content||''))move='接完对方的话，用后半句具体提回原来的事。'
- if(g.purpose==='求助'&&g.progress==='answered'&&act==='chat')move='对方刚给你指了路。你才是接受帮助的乘客，用第一人称向对方道谢，说你这就去。只说自己的行动。'
+ else if(g.progress==='answered')move='之前的问题已经回应过，继续接他现在的话。'
+ else if(g.round>=3&&!g.history.slice(-6).some(h=>mission.mark.test(h.content)))move='优先回应当前话题，合适时再自然提起还没办完的事。'
+ if(g.purpose==='求助'&&g.justAnswered&&act==='chat')move='对方刚给你指了路。你才是接受帮助的乘客，用第一人称向对方道谢，说你这就去。只说自己的行动。'
  if(g.purpose==='求助'&&g.progress!=='answered')move+='你完全不知道路线和方位，不准给对方指路。'
  return '你是主动拨号的人。'+mission.aim+progress+move+'绝不能编造新来意。'
 }
 function strategy(g,msg){
- const act=intent(g,msg),[style,banter,retort]=voices[g.who]
- const mission=scene(g,msg)
- let goal=''
- if(act==='insult'){
-  const family=/[你泥尼妮][妈玛马麻娘]|[家祖]人|全家|爹|nmsl|cnm/i.test(msg)
-  const hurt=family?'对方说的是骂人话。别提任何亲戚家人或动物，只回击他的态度。':'对方在故意羞辱你，别按字面去回答。'
-  goal=hurt+(g.history.length&&g.feeling==='anger'&&g.anger>=85?'对方再次挑衅，嘲笑他只会翻来覆去骂那几个字。':'')+'你听懂了，要有自尊。'+(g.anger>=60?'你已经火大，直接反呛。可以说“靠”“他妈的”“有病吧”，别威胁人身安全。':'当面顶回去，表达不爽。')+
-  '别照抄或解释脏话，不拼接原句，不问是不是在骂人，不说教。说法：'+retort
- }else if(act==='threat')goal='对方在吓你，严厉制止，别反过来威胁。'
- else if(act==='sensitive')goal='你听出了不合理的要求。明确拒绝，抓住荒唐的地方质疑他。绝不提供资料、操作方法或支付信息。'
- else if(act==='doubt')goal='光一句保证没有说服你。抓住具体矛盾吐槽。'
- else if(act==='apology')goal='用自己的口头习惯给个台阶，别说接受道歉这种书面话，也别继续骂人。'+['小声舒口气。','干脆利落，把刚才的不快翻篇。','还有点委屈，抱怨一句刚才差点吓到自己。','像长辈一样让人别往心里去。'][g.who]
- else if(act==='recall')goal='只回答他问的事实，用一个短句收尾，不要转到其他事。'
- else if(act==='chat'&&/搞笑|离谱|笑死|荒唐|开玩笑|哈哈|吹牛/.test(msg)&&['plain','joy','curious'].includes(g.feeling))goal='可以拿具体细节开玩笑。语感示例（不要照搬）：'+banter
- return style+mission+goal
+ const act=intent(g,msg),style=voices[g.who]
+ if(act==='admission'&&g.repeatedAdmission)return style+(g.who===2?'你已经很烦了，用带脏字的反问怼他。':'')+'他第二次承认要骗你的钱，已经不是口误。针对他明说想骗钱这件事，明确拒绝掏钱，指出他完全暴露了自己，不要再感叹他直白。'
+ if(act==='admission')return style+'对方亲口承认是骗子、来骗你的钱。你是接到骚扰电话的人，直接吐槽他自己暴露身份有多荒唐。严拒付钱。开头不要重复他自称骗子，别问他怎么骗。忽略口吃，不要模仿或重复他的原句。'
+ if(act==='reaction')return style+(g.who===2||g.tags.includes('insult')?'对方爆粗挑衅了，你也来火了。开口可以直接骂他一句，用靠、妈的、他妈的、傻逼这样的口语，然后说出为什么没被吓到。':'')+'对方已经承认是骗子，现在质问你为什么这么冷静。正面解释你为何不慌，把他的自曝当成理由，冷嘲回去。不要只管脏话。'
+ const goals={
+  insult:'对方在骂你。用符合当下争执的口语反击，别照抄或解释脏话。若同时提了实质问题，先回答它。生气时可以骂人。火爆的人物就直接带句脏话怼回去，不威胁人。',
+  threat:'受到威胁，严厉制止，不威胁对方。',
+  sensitive:'明确拒绝不合理要求，不提供资料、支付信息或操作方法。',
+  doubt:'一句保证不够，指出他具体哪里说不通。',
+  apology:'给个台阶，换个口气接下道歉，不再攻击。',
+  recall:'回答考你的事实。分清谁说过什么，更正后的说法优先，没说过就承认不清楚。'
+ }
+ return style+scene(g,msg)+(goals[act]||'')+(g.admitted&&/钱|承诺|相信|担保/.test(msg)?'记得有人自称骗子，不轻信其后续许诺。':'')
 }
 function offTarget(g,msg,line){
  const act=intent(g,msg),mission=missions[g.purpose]
+ if(['admission','reaction'].includes(act)){
+  if(/你我我|面包|烤箱|俺|炉子|锅里|别慌|摄影棚|书摊|演出现场|拍照|调音台/.test(line))return true
+  if(act==='admission'&&!/骗|钱|诈|自报|坦白|自首|自曝|交代|承认|上当|报警|直白|明抢|坦诚/.test(line))return true
+  if(/验证码|^你说你是骗|^原来你自己就是骗|^我就是骗|我要骗你|我是诈骗|我要你给我钱|要钱.{0,4}直说/.test(line))return true
+  if(act==='reaction'&&!/慌|怕|冷静|淡定|镇定|紧张|急|吓|害怕|上当|报警|骗|钱/.test(line))return true
+ }
  if(act==='apology'&&/他妈|我操|有病吧|你妈|闭嘴|滚蛋/.test(line))return true
  if(g.purpose==='求助'&&/从末班车下来|下了末班车|刚下车|你.{0,6}(?:跟着走|跟我|照着走|按我说|走就|过马路|往前走|往左走|往右走)|你.{0,4}迷路/.test(line))return true
  if(act==='apology'&&/报警|吓唬|你再|你要是再|有多远滚|你找死|滑稽|少来这套|嘴贱/.test(line))return true

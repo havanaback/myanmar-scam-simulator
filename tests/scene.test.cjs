@@ -38,7 +38,8 @@ test('retry keeps caller data out of the instructions and preserves a mixed ques
  for(const request of requests){
   assert.doesNotMatch(request[0].content,/小雨|车站在哪/)
   assert.match(request.at(-1).content,/车站在哪/)
-  assert.match(request.at(-1).content,/小雨/)
+  assert.ok(request.some(h=>h.role==='user'&&h.content.includes('小雨')))
+  assert.ok(request.at(-1).content.endsWith(msg))
  }
 })
 
